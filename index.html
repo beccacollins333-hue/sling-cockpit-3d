@@ -69,7 +69,7 @@ button.on{background:var(--acc);color:var(--accInk);border-color:transparent}
     <div class="step" id="ckS"></div>
     <div class="ckbtns"><button id="ckP">Back</button><button id="ckX">Close</button><button id="ckF" class="on">Next</button></div>
   </div>
-  <p class="hint" id="hint">Built from your photos of ZU-IFY. Grey labels marked “?” were unreadable in the photos.</p>
+  <p class="hint" id="hint">Built from your photos of ZU-IFY. Two switch labels (AP, GYRO) are best guesses.</p>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -115,53 +115,57 @@ const items=[];const pickables=[];
 function reg(obj,id,title,desc){obj.userData.id=id;items[id]={obj,title,desc};obj.traverse(m=>{if(m.isMesh){m.material=Array.isArray(m.material)?m.material.map(x=>x.clone()):m.material.clone();pickables.push(m)}});return obj}
 
 // ---------- panel face (canvas) ----------
-const PW=1.16,PH=.34,PX=2000; // metres, px per metre
-const P=(x,y)=>[(x+PW/2)*PX,(PH-y)*PX];
+const PW=1.16,PH=.37,Y0=-.03,PX=3000; // metres, px per metre
+const P=(x,y)=>[(x+PW/2)*PX,(PH+Y0-y)*PX];const K=PX/1000,SC=PX/2000; // K = px per mm
 const [pc,px]=cnv(PW*PX,PH*PX);
-carbon(px,pc.width,pc.height,12);
-function lab(t,x,y,sz=20,col='#eceae4',box=false,font='600'){const[a,b]=P(x,y);px.font=`${font} ${sz}px "Barlow Semi Condensed",Arial`;px.textAlign='center';px.textBaseline='middle';
-  if(box){const w=px.measureText(t).width+16;px.fillStyle='#d9dbdc';px.fillRect(a-w/2,b-sz*.75,w,sz*1.5);px.strokeStyle='#666';px.lineWidth=2;px.strokeRect(a-w/2,b-sz*.75,w,sz*1.5);px.fillStyle='#16181a';px.fillText(t,a,b+1);return}
-  px.fillStyle=col;px.fillText(t,a,b)}
-function screw(x,y){const[a,b]=P(x,y);const g=px.createRadialGradient(a-2,b-2,1,a,b,7);g.addColorStop(0,'#d8d8d8');g.addColorStop(1,'#555');px.fillStyle=g;px.beginPath();px.arc(a,b,6,0,7);px.fill();px.strokeStyle='#333';px.lineWidth=1.5;px.beginPath();px.moveTo(a-4,b);px.lineTo(a+4,b);px.stroke()}
+carbon(px,pc.width,pc.height,18);
+// label tape like the real panel: white condensed caps on clear tape with a thin light edge
+function lab(t,x,y,mm=4.5,col='#eceae4'){const[a,b]=P(x,y);px.font=`700 ${mm*K}px "Barlow Semi Condensed",Arial`;px.textAlign='center';px.textBaseline='middle';px.fillStyle=col;px.fillText(t,a,b)}
+function tape(t,x,y,mm=4.5,o={}){const[a,b]=P(x,y);const lines=String(t).split('\n');px.font=`700 ${mm*K}px "Barlow Semi Condensed",Arial`;px.textAlign='center';px.textBaseline='middle';
+  const w=Math.max(...lines.map(l=>px.measureText(l).width))+mm*K*.7,h=mm*K*(1.15*lines.length+.35);
+  px.fillStyle=o.bg||'rgba(24,24,26,.92)';px.fillRect(a-w/2,b-h/2,w,h);px.strokeStyle=o.edge||'rgba(215,215,210,.75)';px.lineWidth=o.lw||2*SC;px.strokeRect(a-w/2,b-h/2,w,h);
+  px.fillStyle=o.ink||'#f4f3ee';lines.forEach((l,i)=>px.fillText(l,a,b+(i-(lines.length-1)/2)*mm*K*1.15+K*.3))}
+function screw(x,y){const[a,b]=P(x,y);const r=6*SC;const g=px.createRadialGradient(a-r/3,b-r/3,1,a,b,r*1.1);g.addColorStop(0,'#e4e4e4');g.addColorStop(1,'#555');px.fillStyle=g;px.beginPath();px.arc(a,b,r,0,7);px.fill();px.strokeStyle='#333';px.lineWidth=2*SC;px.beginPath();px.moveTo(a-r*.6,b);px.lineTo(a+r*.6,b);px.moveTo(a,b-r*.6);px.lineTo(a,b+r*.6);px.stroke()}
 // screws around edges
 for(let x=-.54;x<=.55;x+=.09){screw(x,.322);}
-[[-.56,.2],[-.56,.06],[.56,.2],[.56,.06],[-.14,.31],[-.14,.06],[.105,.09],[.2,.12],[.2,.25]].forEach(p=>screw(...p));
-lab('CHARGE',-.47,.205,22,0,true);
-lab('EFIS',-.15,.305,18,0,true);lab('WARNING',-.15,.287,18,0,true);
-lab('ZU-IFY',-.27,.296,24,0,true);
-lab('DYNON AVIONICS',-.105,.268,17);lab('ALT',-.105,.225,15);lab('BARO',-.122,.192,15);lab('HDG',-.105,.172,13);lab('TRK',-.105,.163,13);
-lab('DYNON AVIONICS',-.105,.148,17);
-const tg=['MASTER','EFIS','AVIONICS','FUEL PUMP','?','?','LAND','TAXI','STROBE','NAV','CABIN LT'];
-tg.forEach((t,i)=>lab(t,-.40+i*.029,-.0+.012,15,t==='?'?'#8a8f93':'#eceae4'));
-lab('CABIN LT',-.11,.052,15);
-lab('FLAPS',-.065,.098,17,0,true);lab('UP',-.04,.08,15,0,true);lab('1',-.04,.062,14,0,true);lab('2',-.04,.044,14,0,true);lab('DOWN',-.065,.026,15,0,true);
-lab('CHOKE',.012,.074,17,0,true);lab('CABIN HEAT',.075,.074,17,0,true);
-const cb=['MAIN','CHARGE','EFIS','FUEL PUMP','RADIO','X-POND','LIGHTS','SP 10','AUX','GYRO','AUTO PILOT','TRIM'];
-const cbX=i=>.165+i*.0255;
-cb.forEach((t,i)=>{lab(t,cbX(i),.112,12)});
-// Sling placard panel
-{const[a,b]=P(.17,.255);const[a2,b2]=P(.47,.13);px.fillStyle='#141517';px.fillRect(a,b,a2-a,b2-b);px.strokeStyle='#3a3b3e';px.lineWidth=3;px.strokeRect(a,b,a2-a,b2-b);
- const[pa,pb]=P(.19,.245);px.fillStyle='#0c0c0d';px.fillRect(pa,pb,250,68);px.strokeStyle='#bbb';px.strokeRect(pa,pb,250,68);
- px.fillStyle='#e8e8e8';px.font='600 11px Arial';px.textAlign='left';
- ['OPERATE UNDER VMC ONLY','MAXIMUM PERMISSIBLE AIRSPEED 135 KIAS','MAXIMUM PERMISSIBLE ENGINE SPEED 5800 RPM','MAXIMUM PERMISSIBLE MASS 700KG'].forEach((t,i)=>px.fillText(t,pa+10,pb+14+i*15));
- px.font='italic 300 92px Georgia,serif';px.fillStyle='#e9e6df';px.textAlign='center';px.fillText('Sling',...P(.335,.175));
- const[wa,wb]=P(.25,.145);px.fillStyle='#0c0c0d';px.fillRect(wa,wb,250,30);px.fillStyle='#ddd';px.font='600 10px Arial';px.fillText('WARNING',wa+125,wb+10);px.fillText('AEROBATICS AND INTENTIONAL SPINS ARE PROHIBITED',wa+125,wb+22);}
+[[-.56,.2],[-.56,.06],[.56,.2],[.56,.06],[-.14,.31],[-.14,.06],[.105,.09],[.2,.135],[.5,.135],[.155,.27],[.48,.27]].forEach(p=>screw(...p));
+tape('CHARGE',-.47,.206,5);
+tape('EFIS\nWARNING',-.152,.296,3.8);
+tape('ZU-IFY',-.27,.296,5.5,{bg:'#cfd2d4',ink:'#1a1c1e',edge:'#8a8d90'});
+lab('DYNON AVIONICS',-.105,.272,3.4);lab('ALT',-.098,.236,3.2);lab('BARO',-.122,.222,3.2);lab('HDG',-.098,.208,2.8);lab('TRK',-.098,.202,2.8);
+lab('DYNON AVIONICS',-.105,.174,3.4);
+// toggle row, labels read from IMG_0265/0267 and her close-up. 5th and 6th are best guesses (partly hidden).
+const tg=['MASTER','EFIS','AVIONICS','FUEL PUMP','AP','GYRO','LAND','TAXI','STROBE','NAV','CABIN LT'];
+const tgX=i=>-.40+i*.029;
+tg.forEach((t,i)=>tape(t,tgX(i),.0185,4.6));
+tape('CABIN LT',tgX(10),.061,4.2);
+tape('FLAPS',-.068,.1,4.8);tape('UP',-.043,.082,4.2);tape('1',-.043,.064,4.2);tape('2',-.046,.046,4.2);tape('DOWN',-.068,.024,4.2);
+tape('CHOKE',.012,.075,4.6);tape('CABIN HEAT',.075,.078,4.6);
+// circuit breakers: 13, stepping up to the right, amp rating on each button (read from IMG_0268)
+const cb=['MAIN','CHARGE','EFIS','FUEL\nPUMP','RADIO','X-POND','LIGHTS','SP 10','AUX','GYRO','AUTO\nPILOT','TRIM',''];
+const cbA=[30,10,5,5,10,5,10,5,5,5,5,1,5];
+const cbX=i=>.16+i*.0255,cbY=i=>.058+i*.0042;
+cb.forEach((t,i)=>{if(t)tape(t,cbX(i),cbY(i)+(t.includes('\n')?.022:.0185),3.9,{bg:i==0?'rgba(60,20,20,.9)':undefined})});
+// operating limits + warning placards
+{const plac=(x0,y0,x1,y1,lines,mm)=>{const[a,b]=P(x0,y0),[a2,b2]=P(x1,y1);px.fillStyle='#0b0b0c';px.fillRect(a,b,a2-a,b2-b);px.strokeStyle='#c8c8c8';px.lineWidth=2*SC;px.strokeRect(a,b,a2-a,b2-b);
+  px.fillStyle='#ececec';px.font=`600 ${mm*K}px Arial`;px.textAlign='center';px.textBaseline='middle';lines.forEach((l,i)=>px.fillText(l,(a+a2)/2,b+(i+.75)*mm*K*1.3))};
+ plac(.195,.137,.37,.118,['WARNING','AEROBATICS AND INTENTIONAL SPINS ARE PROHIBITED'],3);}
 // key ring
-{const[a,b]=P(-.47,.15);px.fillStyle='#d6d7d8';px.beginPath();px.arc(a,b,62,0,7);px.fill();px.fillStyle='#1b1c1e';px.beginPath();px.arc(a,b,52,0,7);px.fill();
- px.fillStyle='#e8e8e8';px.font='700 17px "Barlow Semi Condensed",Arial';px.textAlign='center';
- [['OFF',-2.4],['R',-1.95],['L',-1.6],['BOTH',-1.15],['START',-.55]].forEach(([t,an])=>{px.save();px.translate(a+Math.cos(an)*42,b+Math.sin(an)*42);px.rotate(an+Math.PI/2);px.fillText(t,0,6);px.restore()});
- px.fillText('ACS',a,b+46);}
+{const[a,b]=P(-.47,.15);px.fillStyle='#d6d7d8';px.beginPath();px.arc(a,b,62*SC,0,7);px.fill();px.fillStyle='#1b1c1e';px.beginPath();px.arc(a,b,52*SC,0,7);px.fill();
+ px.fillStyle='#e8e8e8';px.font=`700 ${17*SC}px "Barlow Semi Condensed",Arial`;px.textAlign='center';
+ [['OFF',-2.4],['R',-1.95],['L',-1.6],['BOTH',-1.15],['START',-.55]].forEach(([t,an])=>{px.save();px.translate(a+Math.cos(an)*42*SC,b+Math.sin(an)*42*SC);px.rotate(an+Math.PI/2);px.fillText(t,0,6*SC);px.restore()});
+ px.fillText('ACS',a,b+46*SC);}
 const panelTex=tex(pc);
 const panel=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshStandardMaterial({map:panelTex,roughness:.55,metalness:.15}));
-panel.position.set(0,PH/2,0);panel.receiveShadow=true;S.add(panel);
+panel.position.set(0,Y0+PH/2,0);panel.receiveShadow=true;S.add(panel);
 const Z=0; // panel plane z
 
 // ---------- leather surround + glareshield ----------
 {const s=new THREE.Shape();
- s.moveTo(-.66,-.06);s.lineTo(-.66,.34);s.bezierCurveTo(-.6,.405,-.3,.405,0,.4);s.bezierCurveTo(.3,.405,.6,.405,.66,.34);s.lineTo(.66,-.06);
- s.bezierCurveTo(.5,-.06,.25,-.02,.12,-.05);s.lineTo(.08,-.17);s.lineTo(-.08,-.17);s.lineTo(-.12,-.05);s.bezierCurveTo(-.25,-.02,-.5,-.06,-.66,-.06);
- const h=new THREE.Path();h.moveTo(-.575,.01);h.lineTo(.575,.01);h.quadraticCurveTo(.58,.01,.58,.03);h.lineTo(.58,.31);h.quadraticCurveTo(.58,.335,.555,.335);
- h.lineTo(-.555,.335);h.quadraticCurveTo(-.58,.335,-.58,.31);h.lineTo(-.58,.03);h.quadraticCurveTo(-.58,.01,-.575,.01);s.holes.push(h);
+ s.moveTo(-.66,-.075);s.lineTo(-.66,.34);s.bezierCurveTo(-.6,.405,-.3,.405,0,.4);s.bezierCurveTo(.3,.405,.6,.405,.66,.34);s.lineTo(.66,-.075);
+ s.bezierCurveTo(.5,-.075,.25,-.05,.12,-.07);s.lineTo(.08,-.17);s.lineTo(-.08,-.17);s.lineTo(-.12,-.07);s.bezierCurveTo(-.25,-.05,-.5,-.075,-.66,-.075);
+ const h=new THREE.Path();h.moveTo(-.575,-.022);h.lineTo(.575,-.022);h.quadraticCurveTo(.58,-.022,.58,-.002);h.lineTo(.58,.31);h.quadraticCurveTo(.58,.335,.555,.335);
+ h.lineTo(-.555,.335);h.quadraticCurveTo(-.58,.335,-.58,.31);h.lineTo(-.58,-.002);h.quadraticCurveTo(-.58,-.022,-.575,-.022);s.holes.push(h);
  const g=new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:true,bevelThickness:.018,bevelSize:.016,bevelSegments:4,curveSegments:32});
  const m=new THREE.Mesh(g,leather);m.position.z=Z-.012;m.castShadow=m.receiveShadow=true;S.add(m);
  // glareshield hood (top view outline, extruded in y)
@@ -229,10 +233,10 @@ function dynonTex(){const[c,x]=cnv(1280,768);
  const bt=[['AP','FD'],['HDG','SRC'],['TRK','NAV'],['ALT','VNAV'],['VS','UP▲'],['IAS','DN▼']];
  bt.forEach((r,i)=>r.forEach((t,j)=>{const bx=30+j*90,by=40+i*76;x.fillStyle=i==0?'#3a3a3c':'#2a2b2d';x.fillRect(bx-28,by,76,52);x.strokeStyle='#666';x.strokeRect(bx-28,by,76,52);x.fillStyle=i==0?'#f2c94c':'#e9e9e9';x.fillText(t,bx+10,by+34)}));
  x.fillStyle='#2a2b2d';x.fillRect(45,505,110,40);x.strokeStyle='#888';x.strokeRect(45,505,110,40);x.fillStyle='#eee';x.fillText('LEVEL',100,533);
- const g=new THREE.Group();const b=new THREE.Mesh(new RoundedBoxGeometry(.055,.152,.012,2,.003),new THREE.MeshStandardMaterial({map:tex(c),roughness:.5}));
- g.add(b);g.position.set(-.105,.075,Z+.008);S.add(g);
+ const g=new THREE.Group();const b=new THREE.Mesh(new RoundedBoxGeometry(.055,.1,.012,2,.003),new THREE.MeshStandardMaterial({map:tex(c),roughness:.5}));
+ g.add(b);g.position.set(-.105,.118,Z+.008);S.add(g);
  reg(g,'ap','Autopilot panel','Dynon autopilot controls: AP engages the autopilot, FD the flight director. HDG, TRK, NAV, ALT, VS and IAS pick what it holds. LEVEL is the panic button that rolls wings level.');
- const kg=new THREE.Group();[.236,.2,.165].forEach((y,i)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(.011,.012,.02,24),satin);k.rotation.x=Math.PI/2;k.position.set(-.098+(i==1?.01:0),y,Z+.012);kg.add(k)});S.add(kg);
+ const kg=new THREE.Group();[.252,.222,.192].forEach((y,i)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(.011,.012,.02,24),satin);k.rotation.x=Math.PI/2;k.position.set(-.098+(i==1?.01:0),y,Z+.012);kg.add(k)});S.add(kg);
  reg(kg,'knobs','ALT, BARO and HDG/TRK knobs','Set the target altitude, the altimeter setting (QNH) on the Dynon, and the heading or track bug for the autopilot.');}
 // ---------- steam gauges ----------
 function face(draw){const[c,x]=cnv(512,512);x.fillStyle='#0d0d0e';x.beginPath();x.arc(256,256,256,0,7);x.fill();draw(x);
@@ -299,26 +303,45 @@ const key=new THREE.Group();
 const keyPos=['OFF','R','L','BOTH','START'],keyAng=[.85,.45,.15,-.25,-.8];let keyI=0;
 // toggle switches
 const tog=[];
-tg.forEach((t,i)=>{const g=new THREE.Group();const n=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.008,20),chrome);n.rotation.x=Math.PI/2;g.add(n);
- const lev=new THREE.Group();const s=new THREE.Mesh(new THREE.CylinderGeometry(.0025,.0035,.024,12),chrome);s.position.y=.012;lev.add(s);lev.rotation.x=-.5;lev.position.z=.004;g.add(lev);g.userData.lev=lev;g.userData.on=false;
- g.position.set(-.40+i*.029,.03,Z+.004);S.add(g);
- const names={MASTER:'Master switch','EFIS':'EFIS power','AVIONICS':'Avionics','FUEL PUMP':'Electric fuel pump','LAND':'Landing light','TAXI':'Taxi light','STROBE':'Strobes','NAV':'Navigation lights','CABIN LT':'Cabin light','?':'Switch, label unreadable'};
- const d={MASTER:'Main electrical power from the battery. Preflight: ON to check fuel and flaps, then OFF.','EFIS':'Powers the Dynon screen.','AVIONICS':'Radio, transponder and autopilot.','FUEL PUMP':'Backup electric fuel pump, on for take-off and landing.','LAND':'Landing light.','TAXI':'Taxi light.','STROBE':'Flashing anti-collision lights, on whenever the engine runs.','NAV':'Red, green and white position lights.','CABIN LT':'Cabin light.','?':'This label was hidden behind the stick in your photos. Check it in the plane and tell me, I will add it.'};
- reg(g,'tg'+i,names[t]+(t==='?'?'':' switch'),d[t]);tog.push(g)});
-// breakers
-cb.forEach((t,i)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.0065,.0065,.006,20),chrome);b.rotation.x=Math.PI/2;g.add(b);
- const p=new THREE.Mesh(new THREE.CylinderGeometry(.0042,.0042,.009,16),new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:.5}));p.rotation.x=Math.PI/2;p.position.z=.006;g.add(p);
- g.position.set(cbX(i),.092,Z+.003);S.add(g);reg(g,'cb'+i,'Circuit breaker: '+t,'Pops out if that circuit overloads. Preflight: all pushed in. In flight, reset a popped one once only.')});
+const hexG=new THREE.CylinderGeometry(.0082,.0082,.004,6);
+tg.forEach((t,i)=>{const g=new THREE.Group();const n=new THREE.Mesh(new THREE.CylinderGeometry(.0072,.0072,.006,20),chrome);n.rotation.x=Math.PI/2;g.add(n);
+ const hx=new THREE.Mesh(hexG,chrome);hx.rotation.x=Math.PI/2;hx.position.z=.004;g.add(hx);
+ const lev=new THREE.Group();const s=new THREE.Mesh(new THREE.CylinderGeometry(.0022,.0034,.022,12),chrome);s.position.y=.011;lev.add(s);const tip=new THREE.Mesh(new THREE.SphereGeometry(.0034,12,8),chrome);tip.position.y=.022;lev.add(tip);
+ lev.rotation.x=-.5;lev.position.z=.006;g.add(lev);g.userData.lev=lev;g.userData.on=false;
+ g.position.set(tgX(i),.04,Z+.003);S.add(g);
+ const names={MASTER:'MASTER switch','EFIS':'EFIS switch','AVIONICS':'AVIONICS switch','FUEL PUMP':'FUEL PUMP switch','AP':'AP switch (label best guess)','GYRO':'GYRO switch (label best guess)','LAND':'LAND (landing light) switch','TAXI':'TAXI light switch','STROBE':'STROBE switch','NAV':'NAV lights switch','CABIN LT':'CABIN LT switch'};
+ const d={MASTER:'Main electrical power from the battery. Preflight: ON to check fuel and flaps, then OFF.','EFIS':'Powers the Dynon screen.','AVIONICS':'Radio, transponder and autopilot.','FUEL PUMP':'Backup electric fuel pump, on for take-off and landing.','AP':'Label is half hidden in the photos; it looks like AP (autopilot power). Please confirm in the plane.','GYRO':'Label is half hidden in the photos; it ends in RO, most likely GYRO. Please confirm in the plane.','LAND':'Landing light.','TAXI':'Taxi light.','STROBE':'Flashing anti-collision lights, on whenever the engine runs.','NAV':'Red, green and white position lights.','CABIN LT':'Cabin light.'};
+ reg(g,'tg'+i,names[t],d[t]);tog.push(g)});
+// breakers (knurled bezel + numbered push button)
+const cbTex={};function cbFace(a){if(cbTex[a])return cbTex[a];const[c,x]=cnv(128,128);x.fillStyle='#d9cdb4';x.fillRect(0,0,128,128);x.fillStyle='#2a2522';x.font='bold 70px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(a,64,68);return cbTex[a]=tex(c)}
+cb.forEach((t,i)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.0085,.0085,.005,24),new THREE.MeshStandardMaterial({color:0x8a7f74,roughness:.6,metalness:.5}));b.rotation.x=Math.PI/2;g.add(b);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.0072,.0012,6,24),satin);ring.position.z=.003;g.add(ring);
+ const p=new THREE.Mesh(new THREE.CylinderGeometry(.0052,.0052,.008,20),[new THREE.MeshStandardMaterial({color:0xd8cdb4,roughness:.5}),new THREE.MeshStandardMaterial({map:cbFace(cbA[i]),roughness:.5}),new THREE.MeshStandardMaterial({color:0xd8cdb4})]);p.rotation.x=Math.PI/2;p.position.z=.006;g.add(p);
+ g.position.set(cbX(i),cbY(i),Z+.003);S.add(g);const nm=t?t.replace('\n',' '):'(no label)';reg(g,'cb'+i,'Circuit breaker: '+nm+' ('+cbA[i]+' A)','Pops out if that circuit overloads. Preflight: all pushed in. In flight, reset a popped one once only.')});
+// glovebox door with operating limits placard (the Sling panel on the right)
+{const[c,x]=cnv(1200,460);carbon(x,1200,460,14);x.strokeStyle='#4a4b4e';x.lineWidth=4;x.strokeRect(2,2,1196,456);
+ x.fillStyle='#0b0b0c';x.fillRect(40,40,520,130);x.strokeStyle='#cfcfcf';x.lineWidth=3;x.strokeRect(40,40,520,130);
+ x.fillStyle='#ececec';x.font='600 23px Arial';x.textAlign='center';['OPERATE UNDER VMC ONLY','MAXIMUM PERMISSIBLE AIRSPEED 135 KIAS','MAXIMUM PERMISSIBLE ENGINE SPEED 5800 RPM','MAXIMUM PERMISSIBLE MASS 700KG'].forEach((t,i)=>x.fillText(t,300,72+i*29));
+ x.font='italic 200 190px "Brush Script MT","Segoe Script",Georgia,serif';x.fillStyle='#ead9cc';x.fillText('Sling',560,370);
+ const g=new THREE.Group();const door=new THREE.Mesh(new RoundedBoxGeometry(.3,.115,.004,2,.0015),[black,black,black,black,new THREE.MeshStandardMaterial({map:tex(c),roughness:.5,metalness:.15}),black]);g.add(door);
+ const kn=new THREE.Mesh(new THREE.CapsuleGeometry(.005,.006,6,12),alu);kn.rotation.x=Math.PI/2;kn.position.set(.0,.035,.008);g.add(kn);
+ [-.1,.1].forEach(hx=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(.0025,.0025,.04,10),satin);h.rotation.z=Math.PI/2;h.position.set(hx,-.058,.003);g.add(h)});
+ g.position.set(.32,.205,Z+.003);S.add(g);reg(g,'glove','Glovebox','Hinged at the bottom with a pull knob on top. Carries the operating limits placard (VMC only, 135 KIAS, 5800 RPM, 700 kg). Most likely where the aircraft documents live; check them on preflight.');}
+{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.01,24),satin);b.rotation.x=Math.PI/2;g.add(b);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.006,24),black);cap.rotation.x=Math.PI/2;cap.position.z=.007;g.add(cap);
+ g.position.set(.515,.2,Z+.004);S.add(g);reg(g,'usb','Power socket','Covered 12 V / USB socket for charging a phone or iPad.');}
+// altimeter setting knob
+{const k=new THREE.Mesh(new THREE.CylinderGeometry(.0075,.008,.014,24),black);k.rotation.x=Math.PI/2;k.position.set(.023,.093,Z+.012);S.add(k);reg(k,'altknob','Altimeter setting knob','Turn to set QNH in the small window so the altimeter reads airfield elevation.');}
 // flaps switch
 const flap=new THREE.Group();
-{const base=new THREE.Mesh(new RoundedBoxGeometry(.016,.03,.006,2,.002),black);flap.add(base);const l=new THREE.Group();const h=new THREE.Mesh(new RoundedBoxGeometry(.012,.02,.012,2,.003),new THREE.MeshStandardMaterial({color:0xd01818,roughness:.35}));h.position.set(0,.01,.012);l.add(h);flap.add(l);flap.userData.l=l;
- flap.position.set(-.065,.062,Z+.004);S.add(flap);reg(flap,'flaps','Flap switch','Red lever. Push UP to raise, DOWN to lower. Positions UP, 1, 2 (full). Preflight (master ON): run them to full DOWN and check they go.');}
-let flapI=0;const flapA=[-.6,0,.6],flapN=['UP','1','2 (full down)'];
-// choke + cabin heat
-function pull(x,id,title,desc,mat){const g=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.02,12),chrome);st.rotation.x=Math.PI/2;st.position.z=.01;g.add(st);
- const k=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.012,28),mat);k.rotation.x=Math.PI/2;k.position.z=.022;g.add(k);g.position.set(x,.045,Z);S.add(g);reg(g,id,title,desc);return g}
-pull(.012,'choke','Choke','Pull for a cold engine start (with throttle closed), push in once it is running smoothly.',alu);
-pull(.075,'heat','Cabin heat','Pull for warm air from around the exhaust. Push in (off) in a fire.',black);
+{const base=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.004,20),chrome);base.rotation.x=Math.PI/2;flap.add(base);const l=new THREE.Group();const h=new THREE.Mesh(new RoundedBoxGeometry(.011,.022,.012,2,.003),new THREE.MeshStandardMaterial({color:0xd01818,roughness:.35}));h.position.set(0,-.004,.01);l.add(h);flap.add(l);flap.userData.l=l;
+ flap.position.set(-.068,.06,Z+.004);S.add(flap);reg(flap,'flaps','Flap selector','Red lever. UP, 1, 2 (full) marked beside it. Preflight (master ON): run them to full DOWN and watch them go.');}
+let flapI=0;const flapA=[.5,0,-.5],flapN=['UP','1','2 (full down)'];
+// choke + cabin heat (knurled bushings)
+function pull(x,y,id,title,desc,mat,r){const g=new THREE.Group();const bu=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,18),alu);bu.rotation.x=Math.PI/2;bu.position.z=.004;g.add(bu);
+ const st=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.02,12),chrome);st.rotation.x=Math.PI/2;st.position.z=.012;g.add(st);
+ const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.008,28),mat);k.rotation.x=Math.PI/2;k.position.z=.024;g.add(k);g.position.set(x,y,Z);S.add(g);reg(g,id,title,desc);return g}
+pull(.014,.052,'choke','Choke','Pull for a cold engine start (with throttle closed), push in once it is running smoothly.',alu,.014);
+pull(.077,.055,'heat','Cabin heat','Pull for warm air from around the exhaust. Push in (off) in a fire.',black,.011);
 // ---------- canopy frame & glass ----------
 {const arch=(z,r,h,th)=>{const pts=[];for(let i=0;i<=40;i++){const a=Math.PI*i/40;pts.push(new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*h+.42,z))}
    const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,th,12),new THREE.MeshStandardMaterial({color:0x1a1b1e,roughness:.5}));m.castShadow=true;S.add(m);return m};
@@ -389,7 +412,7 @@ S.add(sticks);reg(sticks,'sticks','Control sticks','Dual sticks. Preflight: move
  for(let i=0;i<26;i++){const t=new THREE.Mesh(new THREE.SphereGeometry(2+Math.random()*1.5,10,8),new THREE.MeshStandardMaterial({color:0x5d6b47,roughness:1}));t.position.set(-40+i*3.5+Math.random()*2,1+Math.random(),-80-Math.random()*8);S.add(t)}}
 
 // ---------- views ----------
-const V={pilot:{p:[-.33,.5,.7],t:[-.1,.16,-.1]},panel:{p:[-.05,.2,.55],t:[-.05,.17,0]},console:{p:[.12,.15,.95],t:[0,-.22,.4]},out:{p:[1.6,1.3,2.2],t:[0,0,0]}};
+const V={pilot:{p:[-.33,.5,.7],t:[-.1,.16,-.1]},panel:{p:[-.05,.18,.42],t:[-.05,.15,0]},console:{p:[.12,.15,.95],t:[0,-.22,.4]},out:{p:[1.6,1.3,2.2],t:[0,0,0]}};
 let fly=null;
 function go(k){const v=V[k];fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...v.p),t1:new THREE.Vector3(...v.t),s:performance.now()};
  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
@@ -433,7 +456,7 @@ const CK=[
  ['Canopy','attachment condition, clean','canopy',null],
  ['Cockpit','check for loose objects','seat',null],
  ['Fire extinguisher','verify present and valid','seat',null,'Not visible in your photos, so it is not modelled. Ask where ZU-IFY carries it and I will add it.'],
- ['Documentation','verify present and valid','seat',null,'Not visible in your photos. Usually in the side pocket or door pouch.']];
+ ['Documentation','verify present and valid','glove',null,'Most likely in the glovebox behind the Sling door on the right of the panel.']];
 let ci=-1;
 function showStep(){const[a,b,id,fn,note]=CK[ci];$('ckN').textContent=`${ci+1} of ${CK.length}`;
  $('ckS').innerHTML='';const it=document.createElement('span');it.className='it';it.textContent=a+' ';const st=document.createElement('span');st.className='st';st.textContent='→ '+b;$('ckS').append(it,st);
