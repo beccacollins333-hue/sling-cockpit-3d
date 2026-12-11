@@ -17,17 +17,21 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}button[aria-press
 #close{position:absolute;right:4px;top:4px;width:44px;padding:0;font-size:22px}
 #nav{display:flex;gap:6px;margin-top:12px}#nav button{flex:1;border:1px solid rgba(244,243,238,.35)}
 #names i{position:fixed;left:0;top:0;font-style:normal;font-weight:600;font-size:13px;line-height:1;padding:4px 6px;white-space:nowrap;background:rgba(18,20,22,.9);border:1px solid rgba(244,243,238,.6);border-radius:3px;pointer-events:none}
-#ring{position:fixed;left:0;top:0;border:3px solid #ffd23e;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.45),inset 0 0 0 2px rgba(0,0,0,.35)}
+.ring{position:fixed;left:0;top:0;border:3px solid #ffd23e;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.45),inset 0 0 0 2px rgba(0,0,0,.35)}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#15181b;font-size:20px;transition:opacity .6s}#load div{width:220px;height:4px;background:#3a3e42;border-radius:2px;overflow:hidden}#load b{display:block;height:100%;width:0;background:#f4f3ee}
 #tip{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(18,20,22,.8);border-radius:8px;padding:8px 14px;transition:opacity .8s;pointer-events:none;width:max-content;max-width:calc(100vw - 24px);text-align:center}
 @media(max-width:600px){button{padding:0 11px;font-size:15px}#card{padding:12px 14px;bottom:calc(72px + env(safe-area-inset-bottom))}#card h2{font-size:19px}#card p{font-size:15px}}
+#list:empty{display:none}#list{margin-top:10px}#card.pick{max-height:calc(100dvh - 110px - env(safe-area-inset-bottom));overflow:auto}
+#list.flows{display:grid}#list.flows button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;text-align:left;padding:8px 2px;min-height:48px;border-radius:0;border-top:1px solid rgba(244,243,238,.18)}#list.flows b{font-weight:600;font-size:17px}#list.flows span{grid-column:1;color:#b9bab4;font-size:14px;font-weight:500;line-height:1.2}#list.flows em{grid-column:2;grid-row:1/3;font-style:normal;color:#ffd23e;font-size:14px}
+#list.chips{display:flex;flex-wrap:wrap;gap:6px}#list.chips button{border:1px solid rgba(244,243,238,.35);font-size:15px}#list.chips .on{background:#ffd23e;color:#15181b}#list.chips .show{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+#list.missed div{padding:3px 0}button:disabled{opacity:.4}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script></head>
 <body>
 <canvas id="c" aria-label="Photo-real Sling 2 cockpit, drag to look around"></canvas>
-<div id="names"></div><div id="ring" hidden></div><div id="tip">Drag to look around. Pinch or scroll to zoom. Tap anything.</div>
-<div id="card" hidden><button id="close" aria-label="Close">×</button><div id="count"></div><h2 id="t"></h2><p id="d"></p><img id="im" alt="Close-up photo" hidden><div id="nav" hidden><button id="prev">Back</button><button id="next" class="go">Next</button></div></div>
-<div id="bar"><button id="bN" aria-pressed="false">Names</button><button id="bQ" aria-pressed="false">Quiz</button><button id="bC" aria-pressed="false">Preflight</button><button id="bM" aria-pressed="false" hidden>Move phone</button><button id="bV" hidden>VR</button></div>
+<div id="names"></div><div id="tip">Drag to look around. Pinch or scroll to zoom. Tap anything.</div>
+<div id="card" hidden><button id="close" aria-label="Close">×</button><div id="count"></div><h2 id="t"></h2><p id="d"></p><div id="list"></div><img id="im" alt="Close-up photo" hidden><div id="nav" hidden><button id="prev">Back</button><button id="next" class="go">Next</button></div></div>
+<div id="bar"><button id="bN" aria-pressed="false">Names</button><button id="bL" aria-pressed="false">Learn</button><button id="bT" aria-pressed="false">Test</button><button id="bM" aria-pressed="false" hidden>Move phone</button><button id="bV" hidden>VR</button></div>
 <div id="load"><span>Getting in the plane</span><div><b id="pb"></b></div></div>
 <script type="module">
 import * as T from 'three';
@@ -63,7 +67,95 @@ add('loose',ph(610,508),2.6,'Keys on the dash','A loose object! These were sitti
 add('seatR',eq(1700,650),14,'Right seat and harness','Four straps into one round buckle.');add('seatL',eq(250,650),14,'Your seat and harness','Four straps into one round buckle.');add('bag',eq(1985,540),9,'Baggage shelf','Behind the seats. Anything here must be secured.');
 add('wingL',eq(590,560),6,'Left wing','One of the two fuel tanks is in here.');add('wingR',eq(1410,530),6,'Right wing','The other fuel tank is in here.');
 const by=Object.fromEntries(P.map(p=>[p.id,p]));
-const CK=[['key','Magnetos / ignition','Off'],['tg0','Master switch','On'],['dynon','Fuel level indicator','Verify fuel quantity'],['flaps','Flaps','Move to full down position'],['tg0','Master switch','Off'],['dynon','Avionics','Verify condition'],['stick','Control system','Visual inspection, free movement up to stops, verify function'],['latch','Canopy','Attachment condition, clean'],['loose','Cockpit','Check for loose objects. There were keys on the dash in your photo.'],[null,'Fire extinguisher','Verify present and valid. It is not in your photos, so ask where ZU-IFY keeps it.'],[null,'Documentation','Verify present and valid. It is not in your photos, so ask where ZU-IFY keeps it.']];
+add('shield',ph(800,250),13,'Windshield','Check it is clean. Wipe from the top down to the cowling.');by.shield=P[P.length-1];
+by.dynon.box=[238,118,696,428];by.glove.box=[1064,150,1392,296];
+// ---- the SOP flows. Each line: letter, item, action, what to tap in order. A part starting with # is a button, because it is not something visible in the cockpit photos.
+const SB=['asi','vsi','tc','alt','altk'],CBS=P.filter(p=>p.id.startsWith('cb')).map(p=>p.id),ST=['stick','stick2'],SE=['seatL','seatR'];
+const F=[
+['Cockpit inspection','',[
+ ['','Ignition switch','OFF. (Keys removed)',['key']],
+ ['','Emergency equipment','CHECK. (Firex, 1st Aid kit, strips)',['#Emergency equipment']],
+ ['','Compass card, Release to Service','CHECK. (Dates and hours)',['comp']],
+ ['','Headsets','PLUG IN.',['#Headsets']],
+ ['','Seats, harnesses','ADJUST and PINS LOCKED, SECURE.',[SE]],
+ ['','EFIS back up','ON. (Check back up battery volts)',['#EFIS back up']],
+ ['','Master, EFIS','ON.',['tg0','tg1']],
+ ['','Fuel quantity','CHECK. (Note for Weight and Balance calculation)',['dynon']],
+ ['','Hobbs meter','CHECK. (Reading noted for flight folio)',['#Hobbs meter']],
+ ['','Flaps','SELECT or check DOWN.',['flaps']],
+ ['','Exterior lights','ON, CHECK SERVICEABLE, OFF.',[['tg6','tg7','tg8','tg9']]],
+ ['','EFIS back up, EFIS, Master','OFF.',['#EFIS back up','tg1','tg0']],
+ ['','Windshield','CHECK, CLEAN. (Wipe from the top down to cowling)',['shield']]]],
+['Before engine start','Left to right, top to bottom',[
+ ['','Master','ON.',['tg0']],
+ ['','EFIS screens','CHECK CONDITION. (No damage)',['dynon']],
+ ['','Radios, transponder screens','CHECK CONDITION. (No damage)',['radio']],
+ ['','EFIS back up, EFIS, G5','ON. (Select engine instruments)',['#EFIS back up','tg1']],
+ ['','Nav lights','ON.',['tg9']],
+ ['','Standby instruments','CHECK CONDITION. (No damage)',[SB]],
+ ['','Circuit breakers','CHECK. (All in)',[CBS]],
+ ['','Fuel selector','SELECT TANK WITH LEAST FUEL. (LSA ON)',['fuel']],
+ ['','Throttle','CHECK FREE MOVEMENT, SET.',['throttle']],
+ ['','Park brake','APPLY BRAKES, ON.',['brake']],
+ ['','Flight controls','CHECK FULL and FREE MOVEMENT.',[ST]],
+ ['','Ignition switch','INSERT KEY.',['key']]]],
+['After engine start','ROAMFRIES',[
+ ['','Avionics, gyro','ON. (If applicable)',['tg2','tg5']],
+ ['','Headset','ON. (Establish communications)',['#Headset']],
+ ['R','RPM','2 000 RPM SET. (For 2 minutes then 2 500)',['dynon']],
+ ['O','Oil pressure','CHECK. (Rise within 10 seconds, green band)',['dynon']],
+ ['A','Ampmeter, volts, autopilot','CHECK. ON (AP preflight check if intending to use)',['dynon','ap']],
+ ['M',"Master, magneto's, mixture",'ON, CHECK BOTH, LEAN for taxi. (If applicable)',['tg0','key']],
+ ['F','Fuel, flaps, flight controls','ZERO Fuel USED, QTY SET, RETRACT, CHECK.',['dynon','flaps',ST]],
+ ['R','Radios, avionics, transponder','SET, ON, CHECK and STBY.',['radio','tg2']],
+ ['I','Instruments','EFIS SET, ALTIMETERS SET, STBY instruments CHECK.',['dynon',['alt','altk'],SB]],
+ ['E','Electrics',"CB's CHECK. (All in)",[CBS]],
+ ['S','Safety','CANOPY AS REQ, HARNESSES SECURE.',['latch',SE]]]],
+['Before take-off','Too Many Casual Pilots Forget Good Habits Easily',[
+ ['T','Temps and press','CHECK. (In green band)',['dynon']],
+ ['T','Trim','CHECK and SET. (Pitch trim)',[ST]],
+ ['M','Master','ON.',['tg0']],
+ ['M','Magnetos','CHECK, ON BOTH.',['key']],
+ ['M','Mixture','RICH. (If applicable)',['#Mixture']],
+ ['C','Choke, carb heat, cowl flaps','OFF, OFF and OPEN. (If applicable)',['choke']],
+ ['P','Power check, pitch, primer','COMPLETE, FULL FINE, LOCKED. (If applicable)',['throttle']],
+ ['P','Pitot cover','REMOVED. (Placed in glove box)',['glove']],
+ ['F','Fuel','PUMP ON, QUANTITY SUFFICIENT.',['tg3','dynon']],
+ ['F','Flaps','SET for TAKE OFF.',['flaps']],
+ ['F','Flight controls','CHECK.',[ST]],
+ ['G',"Gyro's",'ON, CHECK. (DI to compass)',[['tg5','dynon','comp']]],
+ ['H','Hatches','CLOSE and LATCH. (Canopy)',['latch']],
+ ['H','Harnesses','BELTS ON and SECURE.',[SE]],
+ ['E','Electrics',"AMMETER and CB's CHECK.",['dynon',CBS]]]],
+['Last checks','What To Do Last, before entering the runway',[
+ ['W','Wind','CHECK. (Windsock)',['#Wind']],
+ ['T','Transponder','CHECK ALT set. (Garmin G3 check GND set)',['#Transponder']],
+ ['D','Direction','DI and COMPASS ALIGNED.',[['comp','dynon']]],
+ ['L','Lights, strobe, landing','CHECK ON.',[['tg9','tg7'],'tg8','tg6']]]],
+['After take-off','BUPFF, 300 ft AGL',[
+ ['B','Brakes','APPLY.',['pedals']],
+ ['U','Undercarriage','UP. (Fixed down)',['#Undercarriage']],
+ ['P','Power','CLB Power SET. (Throttle, Pitch, Mixture)',['throttle']],
+ ['F','Fuel pump','AS REQUIRED.',['tg3']],
+ ['F','Flaps','UP. (70 Kts accelerating to 80 Kts)',['flaps']]]],
+['Cruise and approach','FREDA, every 30 minutes',[
+ ['F','Fuel','SELECT FULLEST TANK.',['fuel']],
+ ['R','Radios, nav instruments','CALL and SET.',['radio']],
+ ['E','Engine, electrics, EFIS','CHECK, SET.',['dynon']],
+ ['D','DI and instruments','SET.',[['dynon','comp','khdg']]],
+ ['A','Altimeter, altitude','QNH, CORRECT FOR JOINING. (MSA)',[['alt','altk','kbaro']]]]],
+['Downwind','BUPFF',[
+ ['B','Brakes','APPLY. (Test for pressure, check park brake off)',['pedals','brake']],
+ ['U','Undercarriage','DOWN. (Fixed down)',['#Undercarriage']],
+ ['P','Power','SET for circuit speed. (Mixture, Pitch, Throttle)',['throttle']],
+ ['F','Fuel','PUMP ON. (Pressure, quantity and tank selection)',['tg3']],
+ ['F','Flaps','Flap 1. (Check Vfe)',['flaps']]]],
+['Final approach','CUPFW, CUP Full Water',[
+ ['C','Carb heat, cowl flaps','OFF, OPEN. (If applicable)',['#Carb heat, cowl flaps']],
+ ['U','Undercarriage','DOWN. (Fixed down)',['#Undercarriage']],
+ ['P','Pitch','FULL FINE. (Fixed pitch)',['#Pitch']],
+ ['F','Flap','LANDING FLAP.',['flaps']],
+ ['W','Wind','CHECK. (Wind direction)',['#Wind']]]]];
 // ---- scene
 const r=new T.WebGLRenderer({canvas:$('c'),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.xr.enabled=true;r.xr.setReferenceSpaceType('local');
 const S=new T.Scene(),cam=new T.PerspectiveCamera(75,1,.02,200),rig=new T.Group();rig.add(cam);S.add(rig);
@@ -97,23 +189,44 @@ c.addEventListener('pointermove',e=>{if(e.pointerType=='mouse'){tlx=(e.clientX/i
  const k=fov/innerHeight*R2;vy=x*k;vp=y*k;yaw+=vy;if(!motion){pit+=vp;clampP()}else yaw0+=0});
 const up=e=>{const had=pts.delete(e.pointerId);pd=0;if(had&&e.type=='pointerup'&&moved<8&&!pts.size)tap(e.clientX,e.clientY)};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 c.addEventListener('wheel',e=>{e.preventDefault();setF(fov*Math.exp(e.deltaY*(e.ctrlKey?.01:.0015)));goal=null},{passive:false});
-addEventListener('keydown',e=>{if(e.target.closest?.('button')&&(e.key=='Enter'||e.key==' '))return;const s=fov*.06*R2;if(mode=='check'&&(e.key=='Enter'||e.key=='ArrowRight'))return $('next').click();if(mode=='check'&&e.key=='ArrowLeft')return $('prev').click();({ArrowLeft:()=>yaw+=s,ArrowRight:()=>yaw-=s,ArrowUp:()=>{pit+=s;clampP()},ArrowDown:()=>{pit-=s;clampP()},'+':()=>setF(fov*.9),'=':()=>setF(fov*.9),'-':()=>setF(fov*1.1),Escape:()=>$('close').click()})[e.key]?.()});
-const lookAt=(p,z)=>{const ty=Math.atan2(-p.dir.x,-p.dir.z);let dy=(ty-yaw)%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;const f=z||Math.max(26,Math.min(innerWidth<innerHeight?70:52,p.r/R2*9));goal={y:yaw+dy,p:Math.asin(p.dir.y)-f*.13*R2,f,s:performance.now(),y0:yaw,p0:pit,f0:fov}};
-// ---- cards, names, quiz, checklist
-let mode='',sel=null,ci=0,target=null,score=0,asked=0,names=false;
-function card(t,d,o={}){$('t').textContent=t;$('d').textContent=d;$('count').textContent=o.count||'';$('nav').hidden=!o.nav;$('im').hidden=!o.img;if(o.img)$('im').src=o.img;$('card').hidden=false;if(o.nav)$('next').focus({preventScroll:true});else document.activeElement?.blur()}
-const press=()=>{$('bQ').setAttribute('aria-pressed',mode=='quiz');$('bC').setAttribute('aria-pressed',mode=='check');$('bN').setAttribute('aria-pressed',names)};
-function done(){mode='';sel=target=null;$('card').hidden=true;press()}
+addEventListener('keydown',e=>{if(e.target.closest?.('button')&&(e.key=='Enter'||e.key==' '))return;const s=fov*.06*R2;if(/learn|end/.test(mode)&&(e.key=='Enter'||e.key=='ArrowRight'))return $('next').click();if(mode=='learn'&&e.key=='ArrowLeft')return $('prev').click();({ArrowLeft:()=>yaw+=s,ArrowRight:()=>yaw-=s,ArrowUp:()=>{pit+=s;clampP()},ArrowDown:()=>{pit-=s;clampP()},'+':()=>setF(fov*.9),'=':()=>setF(fov*.9),'-':()=>setF(fov*1.1),Escape:()=>$('close').click()})[e.key]?.()});
+const lookAt=(p,z)=>{const ty=Math.atan2(-p.dir.x,-p.dir.z);let dy=(ty-yaw)%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;const f=z||Math.max(26,Math.min(88,p.r/R2*4/Math.min(1,innerWidth/innerHeight*1.2)));goal={y:yaw+dy,p:Math.asin(p.dir.y)-f*.13*R2,f,s:performance.now(),y0:yaw,p0:pit,f0:fov}};
+// ---- cards, names, flows
+let mode='',sel=[],names=false,fi=0,li=0,pi=0,miss=0,bad=new Set(),shown=false,wait=0;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const best=JSON.parse((()=>{try{return localStorage.slingFlows||'{}'}catch{return'{}'}})());
+function card(t,d,o={}){$('t').textContent=t;$('d').textContent=d||'';$('d').hidden=!d;$('count').textContent=o.count||'';$('list').replaceChildren(...(o.list||[]));$('list').className=o.kind||'';$('nav').hidden=!o.nav;if(o.nav){$('prev').textContent=o.nav[0];$('next').textContent=o.nav[1];$('prev').disabled=!!o.first}$('im').hidden=!o.img;if(o.img)$('im').src=o.img;$('card').hidden=false;$('card').classList.toggle('pick',o.kind=='flows');if(o.nav&&mode!='test')$('next').focus({preventScroll:true});else document.activeElement?.blur()}
+const press=()=>{$('bT').setAttribute('aria-pressed',/test|pick-test|end/.test(mode));$('bL').setAttribute('aria-pressed',/learn/.test(mode));$('bN').setAttribute('aria-pressed',names)};
+function done(){mode='';sel=[];clearTimeout(wait);$('card').hidden=true;press()}
 function ray(x,y){const v=new T.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(cam);const o=cam.getWorldPosition(new T.Vector3());return v.sub(o).normalize()}
 const world=p=>p.w||(p.w=p.dir.clone().multiplyScalar(depthAt(p.dir)));
-function hit(x,y){const d=ray(x,y),o=cam.getWorldPosition(new T.Vector3());let best=null,bs=1.25;for(const p of P){const a=world(p).clone().sub(o).angleTo(d)/Math.max(p.r,fov*.008*R2);const s=a+(p.r>8*R2?.3:0);if(a<1.2&&s<bs){if(best&&best.r<p.r*.5)continue;bs=s;best=p}}
- const tiny=P.filter(p=>p.r<3*R2&&world(p).clone().sub(o).angleTo(d)<Math.max(p.r*1.1,fov*.012*R2)).sort((m,n)=>world(m).clone().sub(o).angleTo(d)-world(n).clone().sub(o).angleTo(d))[0];return tiny||best}
-function tap(x,y){const p=hit(x,y);if(mode=='quiz'&&target){if(!p)return;asked++;const ok=p===target||p.n===target.n;if(ok)score++;sel=target;card(ok?'Yes! '+target.n:'That is the '+p.n,ok?target.d:'The '+target.n+' is circled now.',{count:score+' of '+asked+' right',nav:1,img:target.img});$('prev').hidden=true;if(!ok)lookAt(target);target=null;return}
- if(mode=='check'||mode=='quiz')return;sel=p;if(!p){$('card').hidden=true;return}card(p.n,p.d,{img:p.img});if(y>$('card').getBoundingClientRect().top-20)lookAt(p,fov)}
-function ask(){const pool=P.filter(p=>!['tg3','tg4','tg5','cb9','cb10','cb11','cb12','reg','loose','seatL','seatR','wingL','wingR','bag','stick2','blank','sock','ventR','ventL'].includes(p.id));let n;do n=pool[Math.random()*pool.length|0];while(n===ask.l);ask.l=target=n;sel=null;card('Find the '+n.n,'Tap it in the cockpit.',{count:asked?score+' of '+asked+' right':''});lookAt({dir:ph(800,680),r:8*R2},innerWidth<innerHeight?80:66)}
-function step(){const[id,a,b]=CK[ci],p=id&&by[id];sel=p||null;$('prev').hidden=false;$('prev').disabled=!ci;$('next').textContent=ci==CK.length-1?'Finish':'Next';card(a,b,{count:'Cabin preflight, '+(ci+1)+' of '+CK.length,nav:1});if(p)lookAt(p)}
-$('bN').onclick=()=>{names=!names;press()};$('bQ').onclick=()=>{if(mode=='quiz')return done();mode='quiz';names=false;score=asked=0;$('next').textContent='Next';press();ask()};$('bC').onclick=()=>{if(mode=='check')return done();mode='check';ci=0;press();step()};
-$('next').onclick=()=>{if(mode=='quiz')return ask();if(ci<CK.length-1){ci++;step()}else done()};$('prev').onclick=()=>{if(ci){ci--;step()}};$('close').onclick=done;
+const pc=d=>{const v=d.clone().applyAxisAngle(new T.Vector3(1,0,0),-TILT);return v.z>-.1?[-1,-1]:[(800-FPX*v.x/v.z-250)/.7375,(600+FPX*v.y/v.z-490)/.7375]};
+function hit(x,y){const d=ray(x,y),o=cam.getWorldPosition(new T.Vector3()),ang=p=>world(p).clone().sub(o).angleTo(d);
+ const tiny=P.filter(p=>p.r<3*R2&&ang(p)<Math.max(p.r*1.1,fov*.012*R2)).sort((m,n)=>ang(m)-ang(n))[0];if(tiny)return tiny;
+ const on=d.clone().multiplyScalar(depthAt(d)).add(o).normalize(),[u,v]=pc(on),b=P.find(p=>p.box&&u>p.box[0]&&v>p.box[1]&&u<p.box[2]&&v<p.box[3]);
+ const c=P.filter(p=>!p.box&&ang(p)<Math.max(p.r*1.2,fov*.008*R2)).sort((m,n)=>m.r-n.r||ang(m)-ang(n))[0];return c&&(!b||c.r<6*R2)?c:b||c||null}
+const flow=()=>F[fi][2],line=()=>flow()[li],ids=p=>[].concat(p),spots=ps=>ps.flatMap(p=>ids(p)).filter(i=>i[0]!='#').map(i=>by[i]);
+function focus(ps){if(!ps.length)return;const m=ps.reduce((a,p)=>a.add(p.dir),new T.Vector3()).normalize(),a=Math.max(...ps.map(p=>p.dir.angleTo(m)+p.r));lookAt({dir:m,r:ps.length>1?a*.75:ps[0].r})}
+const home=()=>lookAt({dir:ph(800,660),r:8*R2},innerWidth<innerHeight?88:74);
+function pick(m){mode='pick-'+m;sel=[];names=false;press();card(m=='test'?'Test a flow':'Learn a flow',m=='test'?'Tap every item in order, from memory.':'See every item in order, with what to do.',{kind:'flows',list:F.map((f,i)=>{const b=el('button');b.append(el('b','',f[0]),el('span','',f[1]||f[2].length+' steps'));if(best[f[0]]===0)b.append(el('em','','Perfect'));else if(best[f[0]])b.append(el('em','',best[f[0]]+' missed'));b.onclick=()=>start(m,i);return b})})}
+function start(m,i){mode=m;fi=i;li=pi=miss=0;bad=new Set();shown=false;sel=[];names=false;press();if(m=='learn')learn();else{home();test()}}
+const head=()=>F[fi][0]+', '+(li+1)+' of '+flow().length;
+function learn(){const[a,n,d,p]=line();sel=[...new Set(spots(p))];card((a?a+'  ':'')+n,d,{count:head(),nav:['Back',li==flow().length-1?'Test me':'Next'],first:!li,img:sel.find(x=>x.id.startsWith('tg')&&x.img)?.img||(sel.some(x=>x.id.startsWith('cb'))?'img/breakers.jpg':'')});sel.length?focus(sel):home()}
+function test(msg){const L=line(),chips=[...new Set(flow().flatMap(l=>l[3].flatMap(ids)).filter(i=>i[0]=='#'))].sort();
+ const p=ids(L[3][pi]);sel=shown?p.filter(i=>i[0]!='#').map(i=>by[i]):[];
+ card(shown?(L[0]?L[0]+'  ':'')+L[1]:pi?'What else in this step?':li?'What is next?':'What is first?',msg||(shown?L[2]:li||pi?'':'Tap it in the cockpit'+(chips.length?', or use a button below.':'.')),{count:head(),kind:'chips',list:[...chips.map(c=>{const b=el('button',shown&&p.includes(c)?'on':'',c.slice(1));b.onclick=()=>answer(c,c.slice(1));return b}),...(shown?[]:[(()=>{const b=el('button','show','Show me');b.onclick=()=>{bad.add(li);reveal()};return b})()])],img:shown&&sel[0]?.id.startsWith('tg')?'img/switches.jpg':''})}
+function reveal(){shown=true;test();if(sel.length)focus(sel)}
+function answer(id,name,also=[]){const L=line(),p=ids(L[3][pi]);
+ if(![id,...also].some(i=>p.includes(i))){bad.add(li);if(++miss>1&&!shown)reveal();else test(shown?'Not that one. The right one is lit up.':'Not yet: '+name+'. Try again.');return}
+ const was=shown;miss=0;shown=false;if(++pi<L[3].length){if(was)home();return test('✓ '+(name||''))}
+ pi=0;const ok='✓ '+L[1]+': '+L[2];if(++li<flow().length){if(was)home();return test(ok)}
+ const n=bad.size,f=F[fi][0];best[f]=best[f]==null?n:Math.min(best[f],n);try{localStorage.slingFlows=JSON.stringify(best)}catch{}
+ mode='end';sel=[];press();card(n?'Done, '+n+(n==1?' step':' steps')+' to work on':'Perfect flow',n?'':'Every step in the right order.',{count:f,kind:'missed',list:[...bad].sort((a,b)=>a-b).map(i=>el('div','',(i+1)+'. '+flow()[i][1])),nav:['Again',fi<F.length-1?'Next flow':'All flows']})}
+function tap(x,y){const p=hit(x,y);if(mode=='test'){if(!p)return;const d=ray(x,y),o=cam.getWorldPosition(new T.Vector3());return answer(p.id,p.n,['stick','stick2'].filter(i=>world(by[i]).clone().sub(o).angleTo(d)<by[i].r))}
+ if(mode)return;sel=p?[p]:[];if(!p){$('card').hidden=true;return}card(p.n,p.d,{img:p.img});if(y>$('card').getBoundingClientRect().top-20)lookAt(p,fov)}
+$('bN').onclick=()=>{if(mode=='test')done();names=!names;press()};$('bT').onclick=()=>/test|end/.test(mode)?done():pick('test');$('bL').onclick=()=>/learn/.test(mode)?done():pick('learn');
+$('next').onclick=()=>{if(mode=='learn'){if(li<flow().length-1){li++;learn()}else start('test',fi)}else if(mode=='end')fi<F.length-1?start('test',fi+1):pick('test')};
+$('prev').onclick=()=>{if(mode=='learn'&&li){li--;learn()}else if(mode=='end')start('test',fi)};$('close').onclick=done;
 // ---- phone motion
 if(phone&&'DeviceOrientationEvent'in window){$('bM').hidden=false;const E=new T.Euler(),q0=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),zz=new T.Vector3(0,0,1),q1=new T.Quaternion();
  const on=e=>{if(e.alpha==null)return;const o=(screen.orientation?.angle||0)*R2;E.set(e.beta*R2,e.alpha*R2,-e.gamma*R2,'YXZ');const q=new T.Quaternion().setFromEuler(E).multiply(q0).multiply(q1.setFromAxisAngle(zz,-o));if(!motion){const y=new T.Euler().setFromQuaternion(q,'YXZ').y;yaw0=y;yaw=0}motion=q};
@@ -121,7 +234,7 @@ if(phone&&'DeviceOrientationEvent'in window){$('bM').hidden=false;const E=new T.
 // ---- VR headset
 navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{if(!ok)return;$('bV').hidden=false;$('bV').onclick=async()=>{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});rig.rotation.set(0,0,0);cam.position.set(0,0,0);r.xr.setSession(s)}}).catch(()=>{});
 // ---- loop
-const lab=new Map(),pv=new T.Vector3(),yq=new T.Quaternion(),Y=new T.Vector3(0,1,0);
+const rings=[],lab=new Map(),pv=new T.Vector3(),yq=new T.Quaternion(),Y=new T.Vector3(0,1,0);
 function scr(p){pv.copy(world(p)).applyMatrix4(cam.matrixWorldInverse);if(pv.z>-.01)return null;pv.applyMatrix4(cam.projectionMatrix);return[(pv.x+1)/2*innerWidth,(1-pv.y)/2*innerHeight]}
 function size(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}addEventListener('resize',size);size();
 r.setAnimationLoop(now=>{
@@ -132,9 +245,9 @@ r.setAnimationLoop(now=>{
  if(motion)cam.quaternion.copy(yq.setFromAxisAngle(Y,yaw-yaw0)).multiply(motion);else cam.rotation.set(pit,yaw,0,'YXZ');
  const z=Math.min(1,fov/70);cam.position.set(lx*z+Math.sin(now/1900)*sw*z,ly*z+Math.sin(now/2600)*sw*.6*z,-.05).applyQuaternion(cam.quaternion);cam.position.z+=.05*Math.cos(pit);
  cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld();r.render(S,cam);
- const R=$('ring'),s=sel&&scr(sel);if(s){const q=Math.max(30,sel.r/R2/fov*innerHeight*2.1);R.hidden=false;R.style.width=R.style.height=q+'px';R.style.transform=`translate(${s[0]-q/2}px,${s[1]-q/2}px)`}else R.hidden=true;
+ while(rings.length<sel.length){const e=el('div','ring');document.body.insertBefore(e,$('card'));rings.push(e)}rings.forEach((R,i)=>{const p=sel[i],s=p&&scr(p);R.hidden=!s;if(s){const q=Math.max(30,p.r/R2/fov*innerHeight*2.1);R.style.width=R.style.height=q+'px';R.style.transform=`translate(${s[0]-q/2}px,${s[1]-q/2}px)`}});
  const used=[];for(const p of P){let e=lab.get(p);const q=names&&scr(p);let show=false,x,y;if(q){if(!e){e=document.createElement('i');e.textContent=p.n.replace(' breaker','').replace(' switch','');$('names').append(e);lab.set(p,e);p.lw=e.offsetWidth;p.lh=e.offsetHeight}x=q[0]-p.lw/2;y=q[1]-p.lh/2;show=x>-40&&y>0&&x<innerWidth&&y<innerHeight-60&&!used.some(u=>x<u[0]+u[2]+3&&x+p.lw+3>u[0]&&y<u[1]+u[3]+2&&y+p.lh+2>u[1])}
   if(e){e.hidden=!show;if(show){e.style.transform=`translate(${x}px,${y}px)`;used.push([x,y,p.lw,p.lh])}}}
 });
-window.__v={get s(){return{yaw,pit,fov,mode,sel:sel?.id,target:target?.id}},P,scr,go:(y,p,f)=>{goal=null;vy=vp=0;yaw=y*R2;pit=p*R2;fov=f}};
+window.__v={F,by,hit,get s(){return{yaw,pit,fov,mode,sel:sel.map(p=>p.id),fi,li,pi,bad:[...bad]}},P,scr,go:(y,p,f)=>{goal=null;vy=vp=0;yaw=y*R2;pit=p*R2;fov=f}};
 </script></body></html>
